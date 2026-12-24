@@ -271,6 +271,9 @@ mark.tj.izhar{color:#ddc6f0;background:rgba(201,166,224,.14)}
 .nav-in{grid-template-columns:repeat(6,1fr);gap:2px}
 .nav button{font-size:9.8px;padding:7px 1px;gap:2px}
 .nav button svg{width:19px;height:19px}
+.score-ring{width:128px;height:128px}
+.score-num{font-size:30px;line-height:1;display:flex;align-items:baseline;justify-content:center;gap:3px;white-space:nowrap;width:100%}
+.score-num small{font-size:12.5px;color:#dfe4ec;opacity:.95;font-weight:500}
 
 </style>
 </head>
@@ -2758,7 +2761,7 @@ const Recog = (() => {
             <circle cx="59" cy="59" r="50" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/>
             <circle cx="59" cy="59" r="50" fill="none" stroke="${s >= 80 ? "#7ec98a" : s >= 60 ? "#dcb56a" : "#e2837a"}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${dash} ${ring}"/>
           </svg>
-          <div class="score-num">${RNR(s)}<small>/١٠٠</small></div>
+          <div class="score-num">${RNR(s)}<small>من ١٠٠</small></div>
         </div>
         <div class="grow">
           <b style="font-size:18px">${verdict}</b>
