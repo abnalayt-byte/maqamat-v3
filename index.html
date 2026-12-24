@@ -2401,6 +2401,19 @@ const Recog = (() => {
   let report = null, hits = new Array(8).fill(0), drill = -1, drillHold = 0, drillDone = [];
   let tickCount = 0;
 
+  const N12 = ["دو", "دو دييز", "ري", "مي بيمول", "مي", "فا", "فا دييز", "صول", "صول دييز", "لا", "لا دييز", "سي"];
+  /* اسم النغمة الحقيقي (مطلق) — من التردد لاسم ١٢ نغمة، ولو النغمة بين اتنين بيقول كده */
+  function absName(hz) {
+    if (!hz) return "";
+    const c = 1200 * Math.log2(hz / 261.6256);
+    const semi = Math.round(c / 100);
+    const off = c - semi * 100;
+    const idx = ((semi % 12) + 12) % 12;
+    const oct = 4 + Math.floor(semi / 12);
+    if (Math.abs(off) <= 22) return N12[idx] + " " + RNR(oct);
+    const other = N12[((semi + 1) % 12 + 12) % 12];
+    return "بين " + N12[idx] + " و" + other + " (" + N12[idx] + " " + (off > 0 ? "+" : "−") + RNR(Math.abs(Math.round(off))) + ")";
+  }
   const target = () => byId(state.maqamId);
   const el = (id) => document.getElementById(id);
 
@@ -2419,6 +2432,7 @@ const Recog = (() => {
     <div class="scale-strip" id="scaleStrip">
       ${m.notes.map((n, i) => `<div class="s" data-deg="${i}"><span class="i">${DEG_LABEL[i]}</span>${n}</div>`).join("")}
     </div>
+    <div class="small muted" id="tonicLine" style="margin-top:8px;font-size:12px">قرار المقام: —</div>
     <div class="livehint" id="liveHint">اقرأ براحتك — مش لازم تغني الدرجات بالترتيب.</div>
     ${drill >= 0 ? '<div class="lockbar"><i id="lockbar"></i></div>' : ''}
     <div class="stack" style="margin-top:12px" id="candBox"></div>
@@ -2481,9 +2495,14 @@ const Recog = (() => {
       const a = Math.abs(curDev);
       if (el("curNm")) el("curNm").textContent = nm;
       if (el("curSt")) {
-        el("curSt").textContent = a <= 15 ? "مضبوطة" : (curDev > 0 ? "أعلى من الدرجة بـ " + RNR(Math.round(a)) + " سنت" : "أوطى من الدرجة بـ " + RNR(Math.round(a)) + " سنت");
+        el("curSt").textContent = "درجة " + RNR(curDeg + 1) + " من " + m.name + " · " + (a <= 15 ? "مضبوطة" : (curDev > 0 ? "أعلى " + RNR(Math.round(a)) + " سنت" : "أوطى " + RNR(Math.round(a)) + " سنت"));
         el("curSt").style.color = a <= 15 ? "var(--ok)" : a <= 30 ? "var(--gold-soft)" : "var(--rose)";
       }
+    }
+    const tl = el("tonicLine");
+    if (tl) {
+      if (tonic && lastHz) tl.innerHTML = "قرارك: <b>" + absName(hzOfCents(tonic)) + "</b> · " + RNR(Math.round(hzOfCents(tonic))) + " هرتز — أسماء الدرجات نسبةً للقرار ده، زي كتب المقامات";
+      else tl.textContent = "قرار المقام: لسه مش واضح — اقرأ جملة كاملة";
     }
     const strip = el("scaleStrip");
     if (strip) {
@@ -2780,6 +2799,7 @@ const Recog = (() => {
 
     <section class="card" style="margin-top:14px">
       <div class="row between"><b style="font-size:16px">درجة درجة</b><span class="small muted">${m.name}</span></div>
+      <p class="small muted" style="margin-top:4px;font-size:12px">أسماء الدرجات نسبةً لقرار المقام (${absName(hzOfCents(rep.tonic))})، مش أسماء مطلقة للنغم.</p>
       <table class="deg-table" style="margin-top:8px">
         <tr><th>الدرجة</th><th>سمعت</th><th>انحرافك</th><th></th></tr>
         ${rep.rows.map((r) => {
@@ -2892,6 +2912,7 @@ const Recog = (() => {
         <div class="fb info"><div class="ic">i</div><div>القرار (الدرجة الأولى) بيتحدد من أكتر نغمة مسموعة وثابتة، مش من أول نغمة تغنيها.</div></div>
         <div class="fb info"><div class="ic">i</div><div>النسبة اللي بتشوفها هي ثقة التحليل في المقام، مش درجة صح.</div></div>
         <div class="fb warn"><div class="ic">!</div><div>مش بيقيس تجويد ولا مخارج حروف ولا أحكام الوقف، ومش بيدّي حكم شيخ. هو أداة نغم بس.</div></div>
+        <div class="fb info"><div class="ic">i</div><div>أسماء الدرجات (ري، مي نصف بيمول، صول...) نسبةً لقرار المقام، زي ما بتتسمّى في كتب المقامات — مش أسماء مطلقة للنغمة. التطبيق بيقولك القرار اللي سمعه بالهرتز، فلو بتقرأ في طبقة تانية هتشوف الفرق.</div></div>
         <div class="fb warn"><div class="ic">!</div><div>لو قرأت جملة قصيرة أو على درجتين بس، النتيجة ممكن تلتبس بين مقامات قريبة (بياتي/كرد/صبا). اقرأ أطول.</div></div>
       </div>
     </section>`;
